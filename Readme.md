@@ -1,3 +1,9 @@
+#How to Run
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:MODEL_MODE="demo"
+python backend\app.py
+
 # Colorectal ML — Flask + Angular + GitHub CI/CD
 
 This teaching project implements the **Week 6 DevOps laboratory** architecture.
@@ -9,7 +15,7 @@ This teaching project implements the **Week 6 DevOps laboratory** architecture.
 
 ## Important: demo mode versus actual predictions
 
-**By default `MODEL_MODE=demo`.** Valid POST requests return `prediction: null` and an explicit DEMO label. They do **not** run or simulate a trained model. This allows app + CI/CD work to proceed without loading incompatible model artifacts.
+**By default `MODEL_MODE=real`.** The API loads the current saved model bundle from `backend/models/full_pipeline.pkl` and returns real model predictions. To use the safe UI/API demo mode, set `MODEL_MODE=demo` explicitly. The current model bundle contains `model`, `scaler`, `imputer`, and `features_list`; real mode supports this bundle format.
 
 Copy trusted files to `backend/models/full_pipeline.pkl` and `backend/models/model_config.json` locally for future integration. The `.gitignore` excludes these files. To enable real inference after validating compatible dependency versions and correct feature encoding, set `MODEL_MODE=real` on the Flask process. Real mode must be verified with the actual model data contract before use.
 
@@ -18,12 +24,20 @@ Copy trusted files to `backend/models/full_pipeline.pkl` and `backend/models/mod
 ## Windows setup (project root in VS Code PowerShell)
 
 ```powershell
-py -3.12 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r backend\requirements.txt
+python backend\app.py
+```
+
+To run demo mode explicitly, set:
+
+```powershell
 $env:MODEL_MODE='demo'
 python backend\app.py
 ```
+
+The current saved artifact is a LogisticRegression model with the saved imputer and scaler. Its metadata is in `backend\models\model_config.json`.
 
 Run from a second terminal:
 ```powershell

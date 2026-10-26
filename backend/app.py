@@ -9,7 +9,7 @@ from flask import Flask, jsonify, request
 BASE = Path(__file__).resolve().parent
 FEATURES_META = json.loads((BASE / "feature_schema.json").read_text(encoding="utf-8"))
 FEATURES = [f["name"] for f in FEATURES_META]
-MODE = os.getenv("MODEL_MODE", "demo").lower()  # demo | real
+MODE = os.getenv("MODEL_MODE", "real").lower()  # demo | real
 app = Flask(__name__)
 MODEL = None
 THRESHOLD = None
@@ -22,6 +22,30 @@ if MODE == "real":
         THRESHOLD = float(cfg["optimal_threshold"])
     except Exception as exc:
         MODEL_ERROR = f"{type(exc).__name__}: {exc}"
+
+def _prepare_model_input(body):
+    if not isinstance(MODEL, dict):
+        return pd.DataFrame([[body[name] for name in FEATURES]], columns=FEATURES)
+
+    model_features = MODEL.get("features_list")
+    if model_features != FEATURES:
+        raise ValueError("Saved model feature order does not match feature_schema.json")
+
+    encoded = {}
+    for feature in FEATURES_META:
+        name = feature["name"]
+        value = body[name]
+        if feature["kind"] == "category":
+            options = feature.get("options") or []
+            if value not in options:
+                raise ValueError(f"Invalid category for {name}")
+            encoded[name] = sorted(options).index(value)
+        else:
+            encoded[name] = float(value)
+
+    frame = pd.DataFrame([[encoded[name] for name in FEATURES]], columns=FEATURES)
+    imputed = MODEL["imputer"].transform(frame)
+    return MODEL["scaler"].transform(imputed)
 
 @app.get("/health")
 def health():
@@ -58,18 +82,19 @@ def predict():
     if MODEL is None:
         return jsonify(error="Model unavailable; check server logs and installed versions", mode="real"), 503
     try:
-        # IMPORTANT: feature categories here are placeholders until encoding is verified.
-        # For real mode, replace/adapt this inference block to match the saved model's raw input contract.
-        frame = pd.DataFrame([[body[name] for name in FEATURES]], columns=FEATURES)
-        if hasattr(MODEL, "predict_proba"):
-            prob = [float(x) for x in MODEL.predict_proba(frame)[0]]
-            prediction = int(prob[1] >= THRESHOLD) if len(prob) == 2 else int(MODEL.predict(frame)[0])
+        model_input = _prepare_model_input(body)
+        estimator = MODEL["model"] if isinstance(MODEL, dict) else MODEL
+        if hasattr(estimator, "predict_proba"):
+            prob = [float(x) for x in estimator.predict_proba(model_input)[0]]
+            prediction = int(prob[1] >= THRESHOLD) if len(prob) == 2 else int(estimator.predict(model_input)[0])
             return jsonify(prediction=prediction, probabilities=prob, task="classification",
                            threshold=THRESHOLD, mode="real", disclaimer="Research/teaching prototype only; not a medical diagnosis.")
-        raw = MODEL.predict(frame)[0]
+        raw = estimator.predict(model_input)[0]
         prediction = raw.item() if hasattr(raw, "item") else raw
         return jsonify(prediction=prediction, task="classification", mode="real",
                        disclaimer="Research/teaching prototype only; not a medical diagnosis.")
+    except ValueError as exc:
+        return jsonify(error=str(exc), mode="real"), 400
     except Exception:
         app.logger.exception("Model inference failed")
         return jsonify(error="Model inference failed; verify saved feature schema and preprocessing", mode="real"), 500
