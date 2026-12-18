@@ -4,13 +4,14 @@ python -m venv .venv
 $env:MODEL_MODE="demo"
 python backend\app.py
 
-# Colorectal ML — Flask + Angular + GitHub CI/CD
+# Colorectal ML — PHP + Angular + GitHub CI/CD
 
 This teaching project implements the **Week 6 DevOps laboratory** architecture.
 
 - Angular frontend: 24 fields inferred from the supplied training notebook (feature names preserved, including `Hemoglobin ` with a trailing space).
-- Flask REST API: `GET /health`, `GET /schema` (extra helper), `POST /predict`.
-- CI: Python pytest (safe demo mode) and Angular production build.
+- PHP REST API used by Angular: `GET /health`, `GET /schema`, `POST /predict`.
+- Flask REST API remains available separately for development and regression tests.
+- CI: PHP API syntax and endpoint checks, plus Angular production build.
 - GitHub Pages: static frontend ONLY, no hosted Python backend.
 
 ## Important: demo mode versus actual predictions
@@ -50,6 +51,20 @@ npm start
 
 Open `http://localhost:4200`.
 
+## PHP backend for local frontend
+
+The `php-backend` folder provides a PHP API with the same `/health`, `/schema`, and `/predict` endpoints. The Angular development proxy targets the PHP API on port 8000, so run both the PHP API and Angular locally to use the prediction form. The Flask backend remains available separately for development and tests.
+
+The `.pkl` model contains Python/scikit-learn objects, so the PHP API uses the existing `.venv` Python interpreter to run inference. The model and config are copied to `php-backend\models`; as with the original Flask model files, these local artifacts are excluded from Git.
+
+From the project root, start the PHP API on port 8000:
+
+```powershell
+php php-backend\app.php
+```
+
+PHP must be installed and available as `php` in PowerShell. The PHP API always uses real inference through `.venv\Scripts\python.exe`; see [php-backend/README.md](./php-backend/README.md) for details.
+
 Third terminal from root:
 ```powershell
 $env:MODEL_MODE='demo'
@@ -64,7 +79,7 @@ curl.exe --noproxy "*" http://localhost:4200/api/health
 2. Create a root repository, review `.gitignore`, `git add .`, `git commit -m "Initial ML DevOps app"`.
 3. Create empty GitHub repository and `git remote add origin <HTTPS_URL>`; `git push -u origin main`.
 4. On GitHub go to Settings → Pages → Source → **GitHub Actions**.
-5. In Actions, confirm **Full-stack CI** and **Deploy Angular to GitHub Pages** succeed. Pages deploys only the static UI with prediction disabled.
+5. In Actions, confirm **Full-stack CI** (PHP API checks and Angular production build) and **Deploy Angular to GitHub Pages** succeed. Pages deploys only the static UI with prediction disabled.
 6. The workflows use the Angular output at `frontend/dist/frontend/browser`. Pages deploys only the static UI with prediction disabled.
 
 ## Endpoints

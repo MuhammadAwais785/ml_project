@@ -1,0 +1,5 @@
+{
+    "optimal_threshold": 0.4446878731250763,
+    "model_name": "LogisticRegression",
+    "description": "Saved model bundle with imputer, scaler, and LogisticRegression"
+}

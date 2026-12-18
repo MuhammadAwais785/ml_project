@@ -11,7 +11,12 @@ export class App {
  values:Record<string,string|number|null>={};loading=false;error='';result:PredictionResponse|null=null;
  private api=inject(PredictionService);
  private changeDetector=inject(ChangeDetectorRef);
- constructor(){for(const field of this.fields)this.values[field.name]=null;}
+ constructor(){
+   for(const field of this.fields){
+     const yesNoOptions=field.options?.length===2&&field.options.includes('Yes')&&field.options.includes('No');
+     this.values[field.name]=yesNoOptions?'Yes':null;
+   }
+ }
  fieldsIn(section:string){return this.fields.filter(field=>field.section===section);}
  placeholderFor(fieldName:string){
    const placeholders:Record<string,string>={
@@ -41,7 +46,7 @@ export class App {
  }
  submit(){
    this.error='';this.result=null;
-   if(this.deployedStatic){this.error='Static Pages demonstration: run Angular + Flask locally.';return;}
+   if(this.deployedStatic){this.error='Static Pages demonstration: run Angular + the PHP API locally.';return;}
    const payload:Record<string,string|number>={};
    for(const f of this.fields){let value=this.values[f.name];
      if(value===null||value===''){this.error=`Please complete ${f.label}`;return;}
@@ -53,7 +58,7 @@ export class App {
      next:response=>{this.result=response;this.loading=false;this.changeDetector.detectChanges();},
      error:err=>{
        const message=err.name==='TimeoutError'
-         ? 'API response timed out. Make sure Flask is running on http://127.0.0.1:5000.'
+         ? 'API response timed out. Make sure the PHP API is running on http://127.0.0.1:8000.'
          : `API error ${err.status||''}: ${err.error?.error||err.message||'Unable to connect'}`;
        this.error=message;this.loading=false;this.changeDetector.detectChanges();
      },

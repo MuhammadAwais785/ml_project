@@ -1,16 +1,16 @@
 <main class="shell">
-<header><div class="pill">Machine learning · DevOps lab week 6</div><h1>Colorectal Cancer Research Dashboard For Patients</h1><p>24-input prediction interface · Flask REST API · Angular</p></header>
-@if(deployedStatic){<aside class="notice"><strong>Static GitHub Pages demo.</strong> This public site is UI-only. Run Flask and Angular locally for API interactions.</aside>}
+<header><div class="pill">Machine learning · DevOps lab week 6</div><h1>Colorectal Cancer Research Dashboard For Patients</h1><p>24-input prediction interface · PHP REST API · Angular</p></header>
+@if(deployedStatic){<aside class="notice"><strong>Static GitHub Pages demo.</strong> This public site is UI-only. Run the PHP API and Angular locally for API interactions.</aside>}
 <aside class="notice">Research/teaching prototype only — not a clinical diagnosis. Category options are placeholders until the model's original encoders are confirmed.</aside>
 <form (ngSubmit)="submit()">
 @for(section of sections;track section){<section class="section"><h2>{{section.replace('_',' ')}}</h2><div class="grid">
 @for(field of fieldsIn(section);track field.name){<label><span>{{field.label}}</span>
 @if(hintFor(field.name)){<small class="field-hint">{{hintFor(field.name)}}</small>}
 @if(field.kind==='number'){<input type="number" step="any" [name]="field.name" [(ngModel)]="values[field.name]" [required]="field.required" [placeholder]="placeholderFor(field.name)"/>}
-@else {<select [name]="field.name" [(ngModel)]="values[field.name]" [required]="field.required"><option [ngValue]="null">{{field.options?.length === 2 ? 'Select Yes or No' : 'Select an option'}}</option>@for(option of field.options ?? [];track option){<option [ngValue]="option">{{option}}</option>}</select>}
+@else {<select [name]="field.name" [(ngModel)]="values[field.name]" [required]="field.required"><option [ngValue]="null">{{field.options?.includes('Yes') && field.options.includes('No') ? 'Select Yes or No' : 'Select an option'}}</option>@for(option of field.options ?? [];track option){<option [ngValue]="option">{{option}}</option>}</select>}
 </label>}
 </div></section>}
-<button type="submit" [disabled]="loading || deployedStatic">{{loading?'Checking…':'Submit to Flask API'}}</button>
+<button type="submit" [disabled]="loading || deployedStatic">{{loading?'Checking…':'Submit to PHP API'}}</button>
 </form>
 @if(error){<aside class="error" role="alert">{{error}}</aside>}
 @if(result){<section class="result"><h2>API response</h2>
