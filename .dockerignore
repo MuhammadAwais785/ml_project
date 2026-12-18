@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+**/__pycache__
+.pytest_cache
+data
+notebooks
+frontend
+backend/app.py
+backend/feature_schema.json
+backend/models
+backend/tests
+*.log
+.env
+.env.*
+!.env.example

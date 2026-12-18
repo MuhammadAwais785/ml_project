@@ -7,7 +7,7 @@ import { PredictionService, PredictionResponse } from './prediction.service';
 export class App {
  readonly fields=FEATURES;
  readonly sections=[...new Set(FEATURES.map(f=>f.section))];
- readonly deployedStatic = !['localhost','127.0.0.1'].includes(window.location.hostname);
+ readonly deployedStatic = window.location.hostname.endsWith('.github.io');
  values:Record<string,string|number|null>={};loading=false;error='';result:PredictionResponse|null=null;
  private api=inject(PredictionService);
  private changeDetector=inject(ChangeDetectorRef);

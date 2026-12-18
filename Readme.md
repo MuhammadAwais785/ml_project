@@ -88,6 +88,19 @@ curl.exe --noproxy "*" http://localhost:4200/api/health
 - `GET /schema`: returns feature metadata.
 - `POST /predict`: expects exactly all 24 feature names; returns HTTP 400 for missing/extra/invalid fields. In demo mode, HTTP 200 returns demo status without a prediction.
 
+## Docker Compose
+
+The PHP backend image includes Python and the pinned model-inference dependencies because the PHP API runs `inference.py` as a local process. The Angular image serves the production build with Nginx and proxies `/api` requests to the PHP service over a custom bridge network.
+
+Copy `.env.example` to `.env`, then build and start both services from the repository root:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up -d --build
+```
+
+Open `http://localhost:8080`. Use `docker compose ps` and `docker compose logs -f` to inspect the services; stop them with `docker compose down`. Set `IMAGE_TAG` in `.env` to version the locally built images. The Docker backend requires the model files under `php-backend\models`.
+
 ## Lab submission items
 
 Code repository; local Flask health/POST responses; passing pytest; Angular form/result screenshot (demo mode must be labeled); GitHub Actions URLs; Angular build artifact; GitHub Pages URL; environment/technical report; screenshots. Live model prediction evidence is **pending** until model integration works and is separately verified.

@@ -1,0 +1,43 @@
+services:
+  php-backend:
+    image: colorectal-ml/php-backend:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: php-backend/Dockerfile
+    environment:
+      PYTHON_BIN: /app/.venv/bin/python
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - php
+        - -r
+        - >-
+          $$health = json_decode((string) @file_get_contents("http://127.0.0.1:8000/health"), true);
+          exit(($$health["status"] ?? "") === "ok" ? 0 : 1);
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  frontend:
+    image: colorectal-ml/frontend:${IMAGE_TAG:-local}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    depends_on:
+      php-backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    restart: unless-stopped
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge

@@ -1,0 +1,160 @@
+DOCKER COMMANDS - COLORECTAL ML PROJECT
+========================================
+
+Pehle project folder mein jao:
+
+cd /mnt/d/colorectal_ml_app
+
+
+1. Project ke containers dekhna
+-------------------------------
+
+docker compose ps
+
+Yeh is project ke containers, status aur ports dikhata hai.
+Up = container chal raha hai.
+Healthy = health check pass hai.
+Ports mein 8080 frontend aur 8000 PHP API hai.
+
+
+2. Docker ke tamam running containers dekhna
+--------------------------------------------
+
+docker ps
+
+Yeh Docker Engine ke tamam currently running containers dikhata hai.
+
+Stopped containers samait sab containers dekhna:
+
+docker ps -a
+
+
+3. Project ki images dekhna
+---------------------------
+
+docker compose images
+
+Yeh Compose project ke containers ke saath use hone wali images dikhata hai.
+
+Docker mein tamam local images dekhna:
+
+docker image ls
+
+Image name/repository, tag, image ID aur size nazar aate hain.
+Is project ki images:
+  colorectal-ml/frontend:local
+  colorectal-ml/php-backend:local
+
+
+4. Project ke containers band aur remove karna
+----------------------------------------------
+
+docker compose down
+
+Yeh is project ke containers aur Compose network ko band karke remove karta hai.
+Images remove nahi hoti. Source code ya model files bhi delete nahi hotin.
+
+Dobara start karne ke liye:
+
+docker compose up -d
+
+
+5. Project ke containers aur images remove karna
+------------------------------------------------
+
+docker compose down --rmi local
+
+Yeh is project ke containers/network ke saath Compose se locally build hui
+project images bhi remove karta hai. Source code ya model files delete nahi hotin.
+
+
+6. Ek specific container remove karna
+-------------------------------------
+
+Container ka exact naam dekhne ke liye:
+
+docker compose ps -a
+
+Pehle stop karo:
+
+docker stop colorectal_ml_app-frontend-1
+
+Phir remove karo:
+
+docker rm colorectal_ml_app-frontend-1
+
+PHP backend ke liye naam:
+
+docker stop colorectal_ml_app-php-backend-1
+docker rm colorectal_ml_app-php-backend-1
+
+Note: Compose se banaye gaye containers ko aam tor par `docker compose down`
+se remove karna asaan aur behtar hai.
+
+
+7. Ek specific project image remove karna
+-----------------------------------------
+
+Pehle us image ko use karne wale containers band/remove karo:
+
+docker compose down
+
+Phir image remove karo:
+
+docker image rm colorectal-ml/frontend:local
+docker image rm colorectal-ml/php-backend:local
+
+Image dekhne ke liye:
+
+docker image ls
+
+
+8. Project dobara build aur start karna
+---------------------------------------
+
+docker compose up -d --build
+
+Yeh images build/update karta hai aur project ke containers start karta hai.
+
+
+9. Logs dekhna
+--------------
+
+Tamam project services ke logs:
+
+docker compose logs -f
+
+Sirf PHP backend ke logs:
+
+docker compose logs -f php-backend
+
+Sirf frontend ke logs:
+
+docker compose logs -f frontend
+
+Logs se bahar nikalne ke liye Ctrl+C dabao. Is se containers band nahi hote.
+
+
+10. App check karna
+-------------------
+
+Frontend browser mein:
+
+http://localhost:8080
+
+PHP API health endpoint:
+
+curl http://localhost:8000/health
+
+
+Quick summary:
+--------------
+
+Project containers dekhna:          docker compose ps
+Running containers dekhna:          docker ps
+Tamam containers dekhna:            docker ps -a
+Project images dekhna:              docker compose images
+Tamam local images dekhna:          docker image ls
+Project containers remove karna:    docker compose down
+Project containers + images remove: docker compose down --rmi local
+Project build aur start karna:      docker compose up -d --build
