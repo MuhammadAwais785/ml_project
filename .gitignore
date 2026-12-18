@@ -8,6 +8,8 @@ __pycache__/
 frontend/node_modules/
 frontend/dist/
 frontend/.angular/
+frontend/test-results/
+frontend/playwright-report/
 *.log
 # Local model/data: do not commit without authorization
 backend/models/*.pkl

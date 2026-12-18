@@ -79,7 +79,7 @@ curl.exe --noproxy "*" http://localhost:4200/api/health
 2. Create a root repository, review `.gitignore`, `git add .`, `git commit -m "Initial ML DevOps app"`.
 3. Create empty GitHub repository and `git remote add origin <HTTPS_URL>`; `git push -u origin main`.
 4. On GitHub go to Settings → Pages → Source → **GitHub Actions**.
-5. In Actions, confirm **Full-stack CI** (PHP API checks and Angular production build) and **Deploy Angular to GitHub Pages** succeed. Pages deploys only the static UI with prediction disabled.
+5. In Actions, confirm **Full-stack CI**, **Integration E2E** (Docker Compose + browser prediction check), and **Deploy Angular to GitHub Pages** succeed. Pages deployment runs only after Integration E2E passes on `main`; Pages deploys only the static UI with prediction disabled.
 6. The workflows use the Angular output at `frontend/dist/frontend/browser`. Pages deploys only the static UI with prediction disabled.
 
 ## Endpoints
