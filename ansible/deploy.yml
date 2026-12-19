@@ -1,0 +1,104 @@
+---
+- name: Deploy colorectal ML app to EC2
+  hosts: ec2
+  become: true
+  gather_facts: true
+
+  vars:
+    app_directory: /home/ubuntu/ml_project
+
+  tasks:
+    - name: Install Docker repository prerequisites
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - git
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Ensure APT keyring directory exists
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+
+    - name: Install Docker repository signing key
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: '0644'
+
+    - name: Configure Docker APT repository
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/docker.sources
+        mode: '0644'
+        content: |
+          Types: deb
+          URIs: https://download.docker.com/linux/ubuntu
+          Suites: {{ ansible_facts['distribution_release'] }}
+          Components: stable
+          Signed-By: /etc/apt/keyrings/docker.asc
+
+    - name: Install Docker Engine and Compose
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+        update_cache: true
+
+    - name: Ensure Docker starts on boot
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Check out the application
+      ansible.builtin.git:
+        repo: https://github.com/MuhammadAwais785/ml_project.git
+        dest: "{{ app_directory }}"
+        version: main
+        update: true
+        force: false
+      become_user: ubuntu
+
+    - name: Configure production Compose environment
+      ansible.builtin.copy:
+        dest: "{{ app_directory }}/.env"
+        owner: ubuntu
+        group: ubuntu
+        mode: '0644'
+        content: |
+          IMAGE_TAG=latest
+          FRONTEND_PORT=80
+          BACKEND_PORT=8000
+
+    - name: Pull the tested public GHCR images
+      ansible.builtin.command:
+        cmd: docker compose pull
+        chdir: "{{ app_directory }}"
+
+    - name: Start the app without building images on EC2
+      ansible.builtin.command:
+        cmd: docker compose up -d --no-build
+        chdir: "{{ app_directory }}"
+
+    - name: Verify the PHP API and loaded model
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/health
+        return_content: true
+        status_code: 200
+      register: backend_health
+      retries: 10
+      delay: 6
+      until: backend_health.json.status == 'ok' and backend_health.json.model_ready
+
+    - name: Verify the frontend responds
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        status_code: 200

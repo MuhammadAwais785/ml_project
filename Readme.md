@@ -112,7 +112,7 @@ chmod 400 /path/to/your-ec2-key.pem
 ssh -i /path/to/your-ec2-key.pem ubuntu@EC2_PUBLIC_IP
 ```
 
-Install Docker Engine and the Compose plugin using Docker's [official Ubuntu instructions](https://docs.docker.com/engine/install/ubuntu/). On the first successful push to `main`, the Integration E2E workflow publishes the tested images to GitHub Container Registry (GHCR). Because this repository is public and the image contains the already-public model, make both GHCR packages public in GitHub **Profile → Packages → Package settings** so EC2 can pull them without a token. Then on the EC2 instance:
+Install Docker Engine and the Compose plugin using Docker's [official Ubuntu instructions](https://docs.docker.com/engine/install/ubuntu/). The Integration E2E workflow publishes tested images to GHCR; the backend and frontend packages are public, so EC2 can pull them without a token. Then on the EC2 instance:
 
 ```bash
 sudo apt-get update
@@ -127,7 +127,37 @@ sudo docker compose ps
 curl http://127.0.0.1:8000/health
 ```
 
-Open `http://EC2_PUBLIC_IP` in a browser. For updates, run `git pull`, `sudo docker compose pull`, then `sudo docker compose up -d --no-build`. EC2 updates are manual; GitHub Actions publishes the tested images and gates GitHub Pages deployment, but does not connect to EC2 automatically. Use a domain and HTTPS configuration before collecting or transmitting sensitive data.
+Open `http://EC2_PUBLIC_IP` in a browser. For updates, run `git pull`, `sudo docker compose pull`, then `sudo docker compose up -d --no-build`. GitHub Actions publishes the tested images and gates GitHub Pages deployment; EC2 deployment is currently manual.
+
+## Ansible EC2 deployment
+
+Ansible runs from a control machine such as WSL and connects to EC2 over SSH; Ansible itself is not installed on EC2. The playbook installs/ensures Docker, checks out or updates the public repository at `/home/ubuntu/ml_project` (the same path used by the manual EC2 deployment), configures production ports, pulls the tested public GHCR images, starts Compose without building on the small EC2 instance, and verifies both API/model health and the frontend. The SSH private key and real inventory must stay local and are ignored by Git.
+
+On WSL, install Ansible and prepare the SSH key:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ansible
+mkdir -p ~/.ssh
+cp "/mnt/d/PATH/TO/YOUR_EC2_KEY.pem" ~/.ssh/colorectal-ec2.pem
+chmod 400 ~/.ssh/colorectal-ec2.pem
+cp ansible/inventory.ini.example ansible/inventory.ini
+```
+
+Replace the example key path with your key's actual WSL path; keep quotes around paths containing spaces. Edit `ansible/inventory.ini` with the EC2 **current Public IPv4** and the actual WSL username/key path. Test SSH access, then run:
+
+```bash
+ssh -i ~/.ssh/colorectal-ec2.pem ubuntu@EC2_PUBLIC_IP
+# Accept the host fingerprint on first connection, then exit the SSH session.
+exit
+ansible-playbook -i ansible/inventory.ini --syntax-check ansible/deploy.yml
+ansible -i ansible/inventory.ini ec2 -m ping
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml
+```
+
+Pass `-i ansible/inventory.ini` explicitly when running from a Windows-mounted WSL path such as `/mnt/d`; Ansible may ignore `ansible.cfg` there because the directory is treated as world-writable.
+
+The EC2 security group must allow SSH from the current client IP and HTTP on port 80. Do not open backend port 8000. Never commit or share the `.pem` private key.
 
 ## Lab submission items
 
