@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 concurrency:
   group: integration-e2e-${{ github.ref }}
@@ -65,3 +66,37 @@ jobs:
       - name: Stop Docker Compose services
         if: always()
         run: docker compose down --remove-orphans
+
+  publish-images:
+    needs: e2e
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish PHP/model image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: php-backend/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/muhammadawais785/colorectal-ml-backend:latest
+            ghcr.io/muhammadawais785/colorectal-ml-backend:${{ github.sha }}
+      - name: Build and publish Angular image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: frontend/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/muhammadawais785/colorectal-ml-frontend:latest
+            ghcr.io/muhammadawais785/colorectal-ml-frontend:${{ github.sha }}

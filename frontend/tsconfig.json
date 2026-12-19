@@ -22,5 +22,8 @@
     "strictTemplates": true,
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true
-  }
+  },
+  "include": [
+    "src/**/*.ts"
+  ]
 }

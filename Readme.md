@@ -101,6 +101,34 @@ docker compose up -d --build
 
 Open `http://localhost:8080`. Use `docker compose ps` and `docker compose logs -f` to inspect the services; stop them with `docker compose down`. Set `IMAGE_TAG` in `.env` to version the locally built images. The Docker backend requires the model files under `php-backend\models`.
 
+## Deploy on AWS EC2
+
+For a free-tier test deployment, use an EC2 instance marked Free tier eligible and at least 20 GB disk if covered by your account. The t3.micro has limited memory, so build images on GitHub Actions rather than on EC2. AWS charges may still apply depending on account age, plan, region, and related resources; check Billing before launch. In the security group, allow SSH (22) only from your IP and HTTP (80) from users; do not expose backend port 8000. The Compose file binds that port to EC2 loopback, while Nginx proxies API calls over the private Docker network.
+
+Connect to the instance from Ubuntu/WSL:
+
+```bash
+chmod 400 /path/to/your-ec2-key.pem
+ssh -i /path/to/your-ec2-key.pem ubuntu@EC2_PUBLIC_IP
+```
+
+Install Docker Engine and the Compose plugin using Docker's [official Ubuntu instructions](https://docs.docker.com/engine/install/ubuntu/). On the first successful push to `main`, the Integration E2E workflow publishes the tested images to GitHub Container Registry (GHCR). Because this repository is public and the image contains the already-public model, make both GHCR packages public in GitHub **Profile → Packages → Package settings** so EC2 can pull them without a token. Then on the EC2 instance:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git
+git clone https://github.com/MuhammadAwais785/ml_project.git
+cd ml_project
+cp .env.example .env
+sed -i 's/^FRONTEND_PORT=.*/FRONTEND_PORT=80/; s/^IMAGE_TAG=.*/IMAGE_TAG=latest/' .env
+sudo docker compose pull
+sudo docker compose up -d --no-build
+sudo docker compose ps
+curl http://127.0.0.1:8000/health
+```
+
+Open `http://EC2_PUBLIC_IP` in a browser. For updates, run `git pull`, `sudo docker compose pull`, then `sudo docker compose up -d --no-build`. EC2 updates are manual; GitHub Actions publishes the tested images and gates GitHub Pages deployment, but does not connect to EC2 automatically. Use a domain and HTTPS configuration before collecting or transmitting sensitive data.
+
 ## Lab submission items
 
 Code repository; local Flask health/POST responses; passing pytest; Angular form/result screenshot (demo mode must be labeled); GitHub Actions URLs; Angular build artifact; GitHub Pages URL; environment/technical report; screenshots. Live model prediction evidence is **pending** until model integration works and is separately verified.
